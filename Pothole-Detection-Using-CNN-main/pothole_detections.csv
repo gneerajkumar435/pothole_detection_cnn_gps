@@ -1,6 +1,6 @@
 ID,Timestamp,Source,Prediction,Confidence (%),Plain (%),Pothole (%),Latitude,Longitude,Accuracy (m),Location Source,Google Maps URL,Snapshot
-1,2026-12-29 15:06:32,Webcam,POTHOLE DETECTED,51.75,48.25,51.75,12.72242586,78.36003919,124.0,Windows-WiFi,"https://www.google.com/maps?q=12.72242586,78.36003919",detections\pothole_0001_20261229_150632.jpg
-2,2026-12-29 15:06:38,Webcam,POTHOLE DETECTED,52.59,47.41,52.59,14.67490000,77.60920000,50000.0,Windows-IPAddress,"https://www.google.com/maps?q=14.67490000,77.60920000",detections\pothole_0002_20261229_150638.jpg
-3,2026-12-29 15:06:43,Webcam,POTHOLE DETECTED,62.05,37.95,62.05,14.67490000,77.60920000,50000.0,Windows-IPAddress,"https://www.google.com/maps?q=14.67490000,77.60920000",detections\pothole_0003_20261229_150643.jpg
-4,2026-12-29 15:06:59,Webcam,POTHOLE DETECTED,51.30,48.70,51.30,12.74692100,78.33474200,500.0,Windows-WiFi,"https://www.google.com/maps?q=12.74692100,78.33474200",detections\pothole_0004_20261229_150659.jpg
-5,2026-12-29 15:07:12,Webcam,NO POTHOLE DETECTED,56.91,56.91,43.09,12.74692100,78.33474200,500.0,Windows-WiFi,"https://www.google.com/maps?q=12.74692100,78.33474200",detections\plain_0005_20261229_150712.jpg
+1,29-12-2026 15:06,Webcam,POTHOLE DETECTED,51.75,48.25,51.75,12.72242586,78.36003919,124,Windows-WiFi,"https://www.google.com/maps?q=12.72242586,78.36003919",detections\pothole_0001_20261229_150632.jpg
+2,29-12-2026 15:06,Webcam,POTHOLE DETECTED,52.59,47.41,52.59,14.6749,77.6092,50000,Windows-IPAddress,"https://www.google.com/maps?q=14.67490000,77.60920000",detections\pothole_0002_20261229_150638.jpg
+3,29-12-2026 15:06,Webcam,POTHOLE DETECTED,62.05,37.95,62.05,14.6749,77.6092,50000,Windows-IPAddress,"https://www.google.com/maps?q=14.67490000,77.60920000",detections\pothole_0003_20261229_150643.jpg
+4,29-12-2026 15:06,Webcam,POTHOLE DETECTED,51.3,48.7,51.3,12.746921,78.334742,500,Windows-WiFi,"https://www.google.com/maps?q=12.74692100,78.33474200",detections\pothole_0004_20261229_150659.jpg
+5,29-12-2026 15:07,Webcam,NO POTHOLE DETECTED,56.91,56.91,43.09,12.746921,78.334742,500,Windows-WiFi,"https://www.google.com/maps?q=12.74692100,78.33474200",detections\plain_0005_20261229_150712.jpg
