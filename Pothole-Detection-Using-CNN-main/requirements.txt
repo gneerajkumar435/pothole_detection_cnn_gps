@@ -1,0 +1,7 @@
+opencv-python>=4.8
+numpy>=1.24
+pillow>=10.0
+h5py>=3.10
+# Optional primary backend (the app automatically uses h5py+NumPy exact
+# sample.h5 execution if TensorFlow DLLs are blocked or unavailable):
+# tensorflow>=2.15
