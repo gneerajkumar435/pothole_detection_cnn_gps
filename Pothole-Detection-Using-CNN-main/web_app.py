@@ -3,6 +3,7 @@ import csv
 import io
 import json
 import os
+import shutil
 import subprocess
 import threading
 import time
@@ -23,8 +24,18 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "sample.h5")
 EXACT_MODEL_PATH = os.path.join(BASE_DIR, "exact_pothole_model.npz")
 YUNET_FACE_PATH = os.path.join(BASE_DIR, "models", "face_detection_yunet_2023mar.onnx")
-DATASHEET_PATH = os.path.join(BASE_DIR, "pothole_detections.csv")
-SNAPSHOTS_DIR = os.path.join(BASE_DIR, "detections")
+
+# Vercel serverless filesystem is read-only outside /tmp; keep local paths unchanged.
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+SEED_DATASHEET_PATH = os.path.join(BASE_DIR, "pothole_detections.csv")
+SEED_SNAPSHOTS_DIR = os.path.join(BASE_DIR, "detections")
+if IS_VERCEL:
+    RUNTIME_DIR = os.path.join("/tmp", "pathguard_data")
+    DATASHEET_PATH = os.path.join(RUNTIME_DIR, "pothole_detections.csv")
+    SNAPSHOTS_DIR = os.path.join(RUNTIME_DIR, "detections")
+else:
+    DATASHEET_PATH = SEED_DATASHEET_PATH
+    SNAPSHOTS_DIR = SEED_SNAPSHOTS_DIR
 
 MODEL_INPUT_SIZE = 100  # sample.h5 batch_input_shape: [None, 100, 100, 1]
 CLASS_LABELS = ["Plain", "Pothole"]  # 0 = Plain (No Pothole), 1 = Pothole
@@ -588,7 +599,13 @@ def fetch_windows_location(timeout_sec: int = 8) -> dict | None:
 
 
 def ensure_datasheet_exists() -> None:
+    parent = os.path.dirname(DATASHEET_PATH)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     if not os.path.isfile(DATASHEET_PATH) or os.path.getsize(DATASHEET_PATH) == 0:
+        if IS_VERCEL and os.path.isfile(SEED_DATASHEET_PATH) and os.path.getsize(SEED_DATASHEET_PATH) > 0:
+            shutil.copy2(SEED_DATASHEET_PATH, DATASHEET_PATH)
+            return
         with open(DATASHEET_PATH, "w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow(CSV_HEADERS)
 
@@ -882,12 +899,18 @@ def api_datasheet():
 @app.route("/api/datasheet/download")
 def api_datasheet_download():
     ensure_datasheet_exists()
-    return send_from_directory(BASE_DIR, "pothole_detections.csv", as_attachment=True)
+    return send_from_directory(
+        os.path.dirname(DATASHEET_PATH),
+        os.path.basename(DATASHEET_PATH),
+        as_attachment=True,
+    )
 
 
 @app.route("/detections/<path:filename>")
 def serve_snapshot(filename: str):
-    return send_from_directory(SNAPSHOTS_DIR, filename)
+    if os.path.isfile(os.path.join(SNAPSHOTS_DIR, filename)):
+        return send_from_directory(SNAPSHOTS_DIR, filename)
+    return send_from_directory(SEED_SNAPSHOTS_DIR, filename)
 
 
 # ==============================================================================

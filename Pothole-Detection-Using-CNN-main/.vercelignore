@@ -1,0 +1,13 @@
+dataset_exact/
+__pycache__/
+*.py[cod]
+.git/
+.env
+venv/
+env/
+SCREENS.docx
+*.bat
+PotholeDetection.py
+main.py
+Predictor.py
+train_exact_pothole.py

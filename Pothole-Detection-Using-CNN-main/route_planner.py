@@ -20,9 +20,15 @@ import urllib.parse
 import urllib.request
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CSV_PATH = os.path.join(BASE_DIR, "pothole_detections.csv")
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+_TMP_CSV = os.path.join("/tmp", "pathguard_data", "pothole_detections.csv")
+CSV_PATH = _TMP_CSV if (IS_VERCEL and os.path.isfile(_TMP_CSV)) else os.path.join(BASE_DIR, "pothole_detections.csv")
 SAMPLE_DATA_PATH = os.path.join(BASE_DIR, "data", "sample_potholes.json")
-ESP32_DATA_PATH = os.path.join(BASE_DIR, "data", "esp32_potholes.json")
+ESP32_DATA_PATH = (
+    os.path.join("/tmp", "pathguard_data", "esp32_potholes.json")
+    if IS_VERCEL
+    else os.path.join(BASE_DIR, "data", "esp32_potholes.json")
+)
 
 # Configurable external endpoints & keys (kept outside source code)
 OSRM_BASE_URL = os.environ.get("OSRM_BASE_URL", "https://router.project-osrm.org").rstrip("/")
@@ -103,8 +109,10 @@ def infer_severity(confidence_pct: float) -> str:
 # ==============================================================================
 # Unified Pothole Data Loaders (Real CSV + Sample Demo + Future ESP32-CAM)
 # ==============================================================================
-def load_real_csv_potholes(csv_path: str = CSV_PATH, cluster_radius_m: float = 35.0) -> list[dict]:
+def load_real_csv_potholes(csv_path: str | None = None, cluster_radius_m: float = 35.0) -> list[dict]:
     """Load real pothole detections from pothole_detections.csv with GPS filtering & clustering."""
+    if csv_path is None:
+        csv_path = _TMP_CSV if (IS_VERCEL and os.path.isfile(_TMP_CSV)) else CSV_PATH
     if not os.path.isfile(csv_path):
         return []
 

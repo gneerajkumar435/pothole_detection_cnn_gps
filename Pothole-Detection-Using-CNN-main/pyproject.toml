@@ -1,0 +1,8 @@
+[project]
+name = "pathguard-ai"
+version = "1.0.0"
+description = "PATHGUARD AI — CNN-Based Pothole Detection & Smart Safe Route Planner"
+requires-python = ">=3.11"
+
+[tool.vercel]
+entrypoint = "web_app:app"

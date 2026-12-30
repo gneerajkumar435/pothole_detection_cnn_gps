@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.so
+venv/
+env/
+*.egg-info/
+.ipynb_checkpoints/
+*.log
+*.out
+.DS_Store
+Thumbs.db
+.env
+dataset_exact/
+*.h5
+!sample.h5
