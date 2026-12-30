@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "notice": "DEMO SAMPLE DATASET ONLY — These coordinates are illustrative placeholders placed along unique road segments (HSR Layout to MG Road, Bengaluru) so the Smart Route Planner can demonstrate Low Risk vs. High Risk route comparison. They are NOT real PATHGUARD AI detections.",
+  "demo_scenario": {
+    "name": "HSR Layout → MG Road (Bengaluru Demo)",
+    "origin": { "name": "HSR Layout, Bengaluru", "lat": 12.9121, "lon": 77.6387 },
+    "destination": { "name": "MG Road, Bengaluru", "lat": 12.9756, "lon": 77.6066 }
+  },
+  "records": [
+    {
+      "id": "SAMPLE-001",
+      "lat": 12.939700,
+      "lon": 77.625446,
+      "severity": "high",
+      "confidence": 88.2,
+      "accuracy_m": 5.0,
+      "location_source": "Demo Sample (Not Real)",
+      "device_id": "demo-sample",
+      "data_source": "sample",
+      "is_sample": true,
+      "timestamp": "DEMO",
+      "description": "DEMO SAMPLE — Multi-pothole damaged stretch along faster corridor"
+    },
+    {
+      "id": "SAMPLE-002",
+      "lat": 12.951423,
+      "lon": 77.621346,
+      "severity": "medium",
+      "confidence": 82.0,
+      "accuracy_m": 6.0,
+      "location_source": "Demo Sample (Not Real)",
+      "device_id": "demo-sample",
+      "data_source": "sample",
+      "is_sample": true,
+      "timestamp": "DEMO",
+      "description": "DEMO SAMPLE — Surface crack and depression along faster corridor"
+    },
+    {
+      "id": "SAMPLE-003",
+      "lat": 12.966280,
+      "lon": 77.614744,
+      "severity": "high",
+      "confidence": 93.4,
+      "accuracy_m": 4.0,
+      "location_source": "Demo Sample (Not Real)",
+      "device_id": "demo-sample",
+      "data_source": "sample",
+      "is_sample": true,
+      "timestamp": "DEMO",
+      "description": "DEMO SAMPLE — Severe pothole near junction along faster corridor"
+    },
+    {
+      "id": "SAMPLE-004",
+      "lat": 12.941947,
+      "lon": 77.608235,
+      "severity": "low",
+      "confidence": 72.5,
+      "accuracy_m": 6.0,
+      "location_source": "Demo Sample (Not Real)",
+      "device_id": "demo-sample",
+      "data_source": "sample",
+      "is_sample": true,
+      "timestamp": "DEMO",
+      "description": "DEMO SAMPLE — Minor shallow wear along alternate corridor"
+    }
+  ]
+}

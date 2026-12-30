@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pothole Detection System — Live CNN & GPS</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --card: #1b2640;
+      --border: #2c3b5e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #16a34a;
+      --green-bg: #052e16;
+      --red: #dc2626;
+      --red-bg: #450a0a;
+      --blue: #2563eb;
+      --teal: #0d9488;
+      --indigo: #4f46e5;
+      --amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    header {
+      background: rgba(19, 28, 49, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 0.78rem; color: var(--muted); }
+
+    .header-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    button, .btn-link {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      width: 100%;
+    }
+    button:hover:not(:disabled), .btn-link:hover { filter: brightness(1.1); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-start { background: var(--green); }
+    .btn-stop { background: var(--red); }
+    .btn-blue { background: var(--blue); }
+    .btn-teal { background: var(--teal); }
+    .btn-indigo { background: var(--indigo); }
+    .btn-neutral { background: #334155; color: var(--text); }
+    .btn-sm { padding: 7px 10px; font-size: 0.78rem; }
+
+    .upload-zone {
+      border: 1.5px dashed #475569;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.5);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .upload-zone:hover, .upload-zone.drag {
+      border-color: #60a5fa;
+      background: rgba(37, 99, 235, 0.12);
+    }
+    .upload-zone p { font-size: 0.82rem; color: #cbd5e1; }
+    .upload-zone span { font-size: 0.72rem; color: var(--muted); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-row input { width: 16px; height: 16px; accent-color: #22c55e; cursor: pointer; }
+
+    .gps-coords {
+      font-family: "Consolas", ui-monospace, monospace;
+      font-size: 0.86rem;
+      color: #4ade80;
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .gps-meta { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .gps-input-row { display: flex; gap: 6px; margin-top: 8px; }
+    .gps-input-row input {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text);
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      min-width: 0;
+    }
+
+    /* Status banner */
+    .status-banner {
+      border-radius: 12px;
+      padding: 14px 18px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .status-banner.pothole { background: var(--red-bg); border-color: var(--red); }
+    .status-banner.plain { background: var(--green-bg); border-color: var(--green); }
+    .status-banner.warn { background: #451a03; border-color: var(--amber); }
+    .status-title { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.01em; }
+    .status-detail { font-size: 0.82rem; color: #e2e8f0; margin-top: 2px; }
+
+    /* Probability bar */
+    .prob-bar {
+      height: 26px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .prob-plain {
+      background: var(--green);
+      display: flex;
+      align-items: center;
+      padding-left: 10px;
+      transition: width 0.2s ease;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .prob-pothole {
+      background: var(--red);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      transition: width 0.2s ease;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* Video / Image stage */
+    .stage {
+      position: relative;
+      background: #020617;
+      border: 3px solid var(--border);
+      border-radius: 12px;
+      min-height: 360px;
+      max-height: 520px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s;
+    }
+    .stage.pothole { border-color: var(--red); }
+    .stage.plain { border-color: var(--green); }
+
+    #webcamVideo, #previewImg {
+      max-width: 100%;
+      max-height: 514px;
+      width: auto;
+      height: auto;
+      display: none;
+    }
+
+    .media-wrap {
+      position: relative;
+      display: inline-flex;
+      max-width: 100%;
+      max-height: 514px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #bboxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .scan-log {
+      background: #0b1222;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      max-height: 138px;
+      overflow-y: auto;
+      font-family: "Consolas", ui-monospace, monospace;
+      font-size: 0.74rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .scan-row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 4px; border-radius: 4px; }
+    .scan-row.pothole { background: rgba(220, 38, 38, 0.14); color: #fca5a5; }
+    .scan-row.plain { color: #86efac; }
+
+    .stage-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(4px);
+    }
+    .stage-overlay.pothole { display: flex; background: rgba(220, 38, 38, 0.85); }
+    .stage-overlay.plain { display: flex; background: rgba(22, 163, 74, 0.85); }
+
+    .stage-placeholder {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 20px;
+      font-size: 0.95rem;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-val { font-size: 1.25rem; font-weight: 800; }
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); }
+
+    /* Table */
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .table-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .table-actions button, .table-actions a { width: auto; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--card); color: #cbd5e1; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.025); }
+
+    .pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .pill.pothole { background: rgba(220, 38, 38, 0.2); color: #f87171; border: 1px solid rgba(220, 38, 38, 0.45); }
+    .pill.plain { background: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid rgba(22, 163, 74, 0.45); }
+
+    .map-link { color: #60a5fa; text-decoration: none; font-weight: 600; }
+    .map-link:hover { text-decoration: underline; }
+    .thumb { width: 64px; height: 42px; object-fit: cover; border-radius: 5px; border: 1px solid var(--border); cursor: pointer; }
+
+    /* Toast & Modal */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+    }
+    .modal.open { display: flex; }
+    .modal img { max-width: 92vw; max-height: 88vh; border-radius: 10px; border: 2px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PATHGUARD AI — Pothole Detection System</h1>
+      <p>AI Road Damage Detection (sample.h5 · Exact Model) &amp; Smart Safe Route Planner</p>
+    </div>
+    <nav style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <a href="/" class="badge" style="text-decoration:none;background:#2563eb;border-color:#3b82f6;color:#fff;">AI Pothole Detection</a>
+      <a href="/route-planner" class="badge" style="text-decoration:none;background:#1e3a8a;border-color:#3b82f6;color:#dbeafe;">Smart Route Planner</a>
+    </nav>
+    <div class="header-badges">
+      <span class="badge"><span class="dot" id="modelDot"></span><span id="modelBadge">Loading model...</span></span>
+      <span class="badge"><span class="dot" id="camDot"></span><span id="camBadge">Camera Off</span></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <!-- Left Sidebar -->
+      <aside class="panel">
+        <div>
+          <div class="section-label">Live Webcam Detection</div>
+          <select id="cameraSelect" style="width:100%;background:#0f172a;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 9px;font-size:0.8rem;margin-bottom:8px;">
+            <option value="">Auto-select real webcam</option>
+          </select>
+          <div class="btn-row">
+            <button id="startCamBtn" class="btn-start">▶ Start Camera</button>
+            <button id="stopCamBtn" class="btn-stop" disabled>■ Stop Camera</button>
+          </div>
+          <div style="margin-top:8px;">
+            <button id="logBtn" class="btn-teal" disabled>📍 Log Current Detection</button>
+          </div>
+          <label class="toggle-row" style="margin-top:10px;">
+            <input type="checkbox" id="autoLogChk" />
+            <span>Auto-log potholes</span>
+          </label>
+          <div class="card" style="margin-top:10px;padding:10px;display:flex;flex-direction:column;gap:8px;">
+            <div class="section-label" style="margin-bottom:0;">Continuous Scan Settings</div>
+            <label style="font-size:0.76rem;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span>Detection Mode</span>
+              <select id="modeSelect" style="background:#0f172a;border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 6px;font-size:0.74rem;">
+                <option value="hybrid" selected>Trained Exact + Defect Boxes</option>
+                <option value="cnn">CNN Only (sample.h5)</option>
+              </select>
+            </label>
+            <label style="font-size:0.76rem;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span>Scan Interval</span>
+              <select id="intervalSelect" style="background:#0f172a;border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 6px;font-size:0.74rem;">
+                <option value="100">100 ms (~10 Hz)</option>
+                <option value="150" selected>150 ms (~6.7 Hz)</option>
+                <option value="250">250 ms (4 Hz)</option>
+                <option value="500">500 ms (2 Hz)</option>
+                <option value="1000">1000 ms (1 Hz)</option>
+              </select>
+            </label>
+            <label style="font-size:0.76rem;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span>Auto-log Cooldown</span>
+              <select id="cooldownSelect" style="background:#0f172a;border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 6px;font-size:0.74rem;">
+                <option value="500">500 ms</option>
+                <option value="1000" selected>1000 ms (1s)</option>
+                <option value="2000">2000 ms (2s)</option>
+                <option value="5000">5000 ms (5s)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">Upload Test Image</div>
+          <div class="upload-zone" id="uploadZone">
+            <p><strong>Click to upload</strong> or drag &amp; drop</p>
+            <span>JPG, PNG, WEBP · Extracts EXIF GPS if present</span>
+            <input type="file" id="fileInput" accept="image/*" hidden />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">GPS Coordinates</div>
+          <div class="gps-coords" id="gpsCoords">Locating...</div>
+          <div class="gps-meta" id="gpsMeta">Waiting for browser or Windows location</div>
+          <div class="btn-row" style="margin-top:9px;">
+            <button id="refreshGpsBtn" class="btn-neutral btn-sm">Refresh GPS</button>
+            <a id="openMapsLink" class="btn-link btn-blue btn-sm" href="#" target="_blank" rel="noopener" style="opacity:0.45;pointer-events:none;">Open Map</a>
+          </div>
+          <div class="gps-input-row">
+            <input type="text" id="manualGpsInput" placeholder="Manual: 12.7226, 78.3599" />
+            <button id="setManualGpsBtn" class="btn-neutral btn-sm" style="width:auto;">Set</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">Model Details</div>
+          <div style="font-size:0.78rem;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;">
+            <div><strong>Model:</strong> sample.h5 (Keras 2.2.2 CNN)</div>
+            <div><strong>Input:</strong> (1, 100, 100, 1) raw 0–255</div>
+            <div><strong>Classes:</strong> 0 = Plain · 1 = Pothole</div>
+            <div><strong>Latency:</strong> <span id="latencyTxt">--</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Display Area -->
+      <section class="panel">
+        <div class="status-banner" id="statusBanner">
+          <div>
+            <div class="status-title" id="statusTitle">READY</div>
+            <div class="status-detail" id="statusDetail">Start your webcam or upload a road image to detect potholes.</div>
+          </div>
+          <div style="font-size:0.84rem;font-weight:700;color:#cbd5e1;" id="confBadge">--</div>
+        </div>
+
+        <div class="prob-bar">
+          <div class="prob-plain" id="probPlain" style="width:50%;">Plain: 50.0%</div>
+          <div class="prob-pothole" id="probPothole" style="width:50%;">Pothole: 50.0%</div>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="media-wrap" id="mediaWrap">
+            <video id="webcamVideo" autoplay playsinline muted></video>
+            <img id="previewImg" alt="Uploaded test preview" />
+            <canvas id="bboxCanvas"></canvas>
+          </div>
+          <div class="stage-overlay" id="stageOverlay">
+            <span id="overlayText">--</span>
+            <span id="overlayLive" style="font-size:0.76rem;letter-spacing:0.06em;"></span>
+          </div>
+          <div class="stage-placeholder" id="stagePlaceholder">
+            No active feed.<br />Click <strong>Start Camera</strong> or upload a test image on the left.
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-val" id="statScanCount">0</div>
+            <div class="stat-lbl">Continuous Scans</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="statRate" style="color:#60a5fa;">0.0 Hz</div>
+            <div class="stat-lbl">Scan Rate</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="statPotholes" style="color:#f87171;">0</div>
+            <div class="stat-lbl">Logged Potholes</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="statTotal">0</div>
+            <div class="stat-lbl">Total Logged</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label" style="display:flex;justify-content:space-between;">
+            <span>Continuous Millisecond Scan Feed</span>
+            <span id="cnnCompareTxt" style="text-transform:none;letter-spacing:0;color:#94a3b8;">CNN raw: --</span>
+          </div>
+          <div class="scan-log" id="scanLog">
+            <div style="color:#64748b;">Waiting for continuous detection stream...</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Datasheet Table -->
+    <section class="panel">
+      <div class="table-header">
+        <div>
+          <div class="section-label" style="margin-bottom:2px;">Saved Datasheet</div>
+          <h2 style="font-size:1.05rem;">pothole_detections.csv</h2>
+        </div>
+        <div class="table-actions">
+          <button id="refreshTableBtn" class="btn-neutral btn-sm">↻ Refresh</button>
+          <a href="/api/datasheet/download" class="btn-link btn-indigo btn-sm">⬇ Download CSV</a>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Timestamp</th>
+              <th>Source</th>
+              <th>Prediction</th>
+              <th>Confidence</th>
+              <th>Latitude, Longitude</th>
+              <th>Accuracy</th>
+              <th>Location Source</th>
+              <th>Map</th>
+              <th>Snapshot</th>
+            </tr>
+          </thead>
+          <tbody id="datasheetBody">
+            <tr><td colspan="10" style="text-align:center;color:#94a3b8;padding:18px;">Loading datasheet...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <canvas id="captureCanvas" hidden></canvas>
+  <div class="toast" id="toast"></div>
+  <div class="modal" id="imgModal"><img id="modalImg" alt="Snapshot preview" /></div>
+
+  <script>
+    const els = {
+      modelDot: document.getElementById("modelDot"),
+      modelBadge: document.getElementById("modelBadge"),
+      camDot: document.getElementById("camDot"),
+      camBadge: document.getElementById("camBadge"),
+      startCamBtn: document.getElementById("startCamBtn"),
+      stopCamBtn: document.getElementById("stopCamBtn"),
+      cameraSelect: document.getElementById("cameraSelect"),
+      logBtn: document.getElementById("logBtn"),
+      autoLogChk: document.getElementById("autoLogChk"),
+      modeSelect: document.getElementById("modeSelect"),
+      intervalSelect: document.getElementById("intervalSelect"),
+      cooldownSelect: document.getElementById("cooldownSelect"),
+      uploadZone: document.getElementById("uploadZone"),
+      fileInput: document.getElementById("fileInput"),
+      gpsCoords: document.getElementById("gpsCoords"),
+      gpsMeta: document.getElementById("gpsMeta"),
+      refreshGpsBtn: document.getElementById("refreshGpsBtn"),
+      openMapsLink: document.getElementById("openMapsLink"),
+      manualGpsInput: document.getElementById("manualGpsInput"),
+      setManualGpsBtn: document.getElementById("setManualGpsBtn"),
+      latencyTxt: document.getElementById("latencyTxt"),
+      statusBanner: document.getElementById("statusBanner"),
+      statusTitle: document.getElementById("statusTitle"),
+      statusDetail: document.getElementById("statusDetail"),
+      confBadge: document.getElementById("confBadge"),
+      probPlain: document.getElementById("probPlain"),
+      probPothole: document.getElementById("probPothole"),
+      stage: document.getElementById("stage"),
+      video: document.getElementById("webcamVideo"),
+      previewImg: document.getElementById("previewImg"),
+      bboxCanvas: document.getElementById("bboxCanvas"),
+      stageOverlay: document.getElementById("stageOverlay"),
+      overlayText: document.getElementById("overlayText"),
+      overlayLive: document.getElementById("overlayLive"),
+      placeholder: document.getElementById("stagePlaceholder"),
+      canvas: document.getElementById("captureCanvas"),
+      statTotal: document.getElementById("statTotal"),
+      statPotholes: document.getElementById("statPotholes"),
+      statScanCount: document.getElementById("statScanCount"),
+      statRate: document.getElementById("statRate"),
+      cnnCompareTxt: document.getElementById("cnnCompareTxt"),
+      scanLog: document.getElementById("scanLog"),
+      datasheetBody: document.getElementById("datasheetBody"),
+      refreshTableBtn: document.getElementById("refreshTableBtn"),
+      toast: document.getElementById("toast"),
+      imgModal: document.getElementById("imgModal"),
+      modalImg: document.getElementById("modalImg"),
+    };
+
+    let stream = null;
+    let inferTimer = null;
+    let scanActive = false;
+    let inFlight = false;
+    let scanCount = 0;
+    let scanTimes = [];
+    let scanHistory = [];
+    let lastUploadedFile = null;
+    let lastFrameDataUrl = null;
+    let lastSource = "";
+    let lastAutoLogMs = 0;
+    let currentGps = null;
+    let manualGps = false;
+
+    function formatTimeMs(tsMs) {
+      const d = new Date(tsMs || Date.now());
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const ss = String(d.getSeconds()).padStart(2, "0");
+      const ms = String(d.getMilliseconds()).padStart(3, "0");
+      return `${hh}:${mm}:${ss}.${ms}`;
+    }
+
+    function drawBoundingBoxes(boxes) {
+      const activeEl = els.video.style.display === "block" ? els.video : els.previewImg;
+      const w = activeEl.clientWidth || 0;
+      const h = activeEl.clientHeight || 0;
+      els.bboxCanvas.width = w;
+      els.bboxCanvas.height = h;
+      const ctx = els.bboxCanvas.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+      if (!w || !h || !boxes || !boxes.length) return;
+
+      boxes.forEach((b, idx) => {
+        const x = b.x * w;
+        const y = b.y * h;
+        const bw = b.w * w;
+        const bh = b.h * h;
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, bw, bh);
+        ctx.fillStyle = "rgba(239, 68, 68, 0.14)";
+        ctx.fillRect(x, y, bw, bh);
+
+        const label = `Pothole #${idx + 1}`;
+        ctx.font = "bold 12px Segoe UI, sans-serif";
+        const tw = ctx.measureText(label).width + 10;
+        const ly = Math.max(46, y - 20);
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(x, ly, tw, 19);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(label, x + 5, ly + 13);
+      });
+    }
+
+    function pushScanLog(data) {
+      scanCount++;
+      const now = Date.now();
+      scanTimes.push(now);
+      scanTimes = scanTimes.filter((t) => now - t <= 2000);
+      const rateHz = scanTimes.length >= 2
+        ? ((scanTimes.length - 1) / Math.max(0.1, (scanTimes[scanTimes.length - 1] - scanTimes[0]) / 1000)).toFixed(1)
+        : "0.0";
+      els.statScanCount.textContent = scanCount;
+      els.statRate.textContent = `${rateHz} Hz`;
+
+      const ts = formatTimeMs(data.server_ts_ms || now);
+      const countTxt = data.pothole_count_in_frame ? ` · ${data.pothole_count_in_frame} box(es)` : "";
+      scanHistory.unshift({
+        cls: data.is_pothole ? "pothole" : "plain",
+        left: `${ts}  ·  ${data.prediction}${countTxt}`,
+        right: `${data.confidence.toFixed(1)}% · ${data.inference_ms.toFixed(1)} ms · ${data.detected_by}`,
+      });
+      if (scanHistory.length > 20) scanHistory.pop();
+
+      els.scanLog.innerHTML = scanHistory
+        .map((row) => `<div class="scan-row ${row.cls}"><span>${row.left}</span><span>${row.right}</span></div>`)
+        .join("");
+    }
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      setTimeout(() => els.toast.classList.remove("show"), 2600);
+    }
+
+    function updateGpsDisplay(gps) {
+      currentGps = gps;
+      if (gps && gps.lat != null && gps.lon != null) {
+        const lat = Number(gps.lat).toFixed(6);
+        const lon = Number(gps.lon).toFixed(6);
+        els.gpsCoords.textContent = `${lat}, ${lon}`;
+        els.gpsCoords.style.color = "#4ade80";
+        const acc = gps.accuracy_m ? `±${Math.round(gps.accuracy_m)}m · ` : "";
+        els.gpsMeta.textContent = `${acc}${gps.source || "GPS"}`;
+        els.openMapsLink.href = `https://www.google.com/maps?q=${lat},${lon}`;
+        els.openMapsLink.style.opacity = "1";
+        els.openMapsLink.style.pointerEvents = "auto";
+      } else {
+        els.gpsCoords.textContent = "Unavailable";
+        els.gpsCoords.style.color = "#94a3b8";
+        els.gpsMeta.textContent = "Allow location or enter manually";
+        els.openMapsLink.style.opacity = "0.45";
+        els.openMapsLink.style.pointerEvents = "none";
+      }
+    }
+
+    const VIRTUAL_CAM_REGEX = /virtual|vivo|pcsuite|vcamera|obs|manycam|snap camera|droidcam|iriun|epoc|link/i;
+
+    async function populateCameras() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter((d) => d.kind === "videoinput");
+        const prev = els.cameraSelect.value;
+        if (!cams.length) return;
+
+        els.cameraSelect.innerHTML = cams
+          .map((cam, idx) => {
+            const label = cam.label || `Camera ${idx + 1}`;
+            const tag = VIRTUAL_CAM_REGEX.test(label) ? " [Virtual]" : "";
+            return `<option value="${cam.deviceId}">${label}${tag}</option>`;
+          })
+          .join("");
+
+        // Keep user choice if still present; otherwise auto-pick real webcam (skip vivo/virtual)
+        if (prev && cams.some((c) => c.deviceId === prev)) {
+          els.cameraSelect.value = prev;
+        } else {
+          const integrated = cams.find((c) => /integrated|webcam|hd camera|usb|front/i.test(c.label) && !VIRTUAL_CAM_REGEX.test(c.label));
+          const nonVirtual = cams.find((c) => !VIRTUAL_CAM_REGEX.test(c.label));
+          const best = integrated || nonVirtual || cams[0];
+          if (best) els.cameraSelect.value = best.deviceId;
+        }
+      } catch {}
+    }
+
+    async function refreshGps(force = false) {
+      if (force) manualGps = false;
+      if (manualGps) return;
+      els.gpsCoords.textContent = "Locating...";
+      els.gpsCoords.style.color = "#facc15";
+
+      const tryWindowsFallback = async () => {
+        try {
+          const res = await fetch("/api/gps/windows");
+          const data = await res.json();
+          if (!manualGps && data.gps) {
+            updateGpsDisplay(data.gps);
+            if (force) showToast(`GPS updated (${data.gps.source})`);
+          } else if (!manualGps) {
+            updateGpsDisplay(currentGps);
+          }
+        } catch {
+          updateGpsDisplay(currentGps);
+        }
+      };
+
+      // Immediately fetch Windows Location in parallel so GPS works even if Chrome blocks geolocation
+      const winPromise = tryWindowsFallback();
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (manualGps) return;
+            updateGpsDisplay({
+              lat: pos.coords.latitude,
+              lon: pos.coords.longitude,
+              accuracy_m: pos.coords.accuracy,
+              source: "Browser GPS",
+            });
+            if (force) showToast("Browser GPS updated");
+          },
+          () => winPromise,
+          { enableHighAccuracy: true, timeout: 6000, maximumAge: 10000 }
+        );
+      } else {
+        await winPromise;
+      }
+    }
+
+    function applyManualGps() {
+      const raw = els.manualGpsInput.value.trim();
+      const parts = raw.replace(";", ",").split(",").map((s) => s.trim());
+      if (parts.length !== 2) return showToast("Enter as: latitude, longitude");
+      const lat = Number(parts[0]);
+      const lon = Number(parts[1]);
+      if (Number.isNaN(lat) || Number.isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        return showToast("Invalid latitude/longitude range");
+      }
+      manualGps = true;
+      updateGpsDisplay({ lat, lon, accuracy_m: "", source: "Manual" });
+      showToast(`Manual GPS set: ${lat.toFixed(5)}, ${lon.toFixed(5)}`);
+    }
+
+    function updateResultUI(data, isLive) {
+      const cls = data.is_pothole ? "pothole" : "plain";
+      els.statusBanner.className = `status-banner ${cls}`;
+      els.stage.className = `stage ${cls}`;
+      els.stageOverlay.className = `stage-overlay ${cls}`;
+
+      els.statusTitle.textContent = data.is_pothole ? "⚠ POTHOLE DETECTED" : "✓ NO POTHOLE DETECTED";
+      const boxTxt = data.pothole_count_in_frame ? `  ·  ${data.pothole_count_in_frame} pothole(s) boxed` : "";
+      const gpsTxt = data.gps && data.gps.lat != null
+        ? `GPS: ${Number(data.gps.lat).toFixed(5)}, ${Number(data.gps.lon).toFixed(5)}`
+        : "GPS: --";
+      els.statusDetail.textContent = `${data.detected_by || "CNN"}  ·  ${gpsTxt}${boxTxt}`;
+      els.confBadge.textContent = `${data.confidence.toFixed(1)}%`;
+      els.latencyTxt.textContent = `${data.inference_ms.toFixed(1)} ms`;
+      els.cnnCompareTxt.textContent = `CNN raw (sample.h5): ${data.cnn_prediction || data.prediction} (${(data.cnn_confidence ?? data.confidence).toFixed(1)}%)`;
+
+      const overlayCount = data.pothole_count_in_frame ? ` · ${data.pothole_count_in_frame} found` : "";
+      els.overlayText.textContent = `${data.prediction} (${data.confidence.toFixed(1)}%)${overlayCount}`;
+      els.overlayLive.textContent = isLive ? `● ${els.intervalSelect.value} ms` : "IMAGE";
+
+      els.probPlain.style.width = `${data.plain_pct}%`;
+      els.probPlain.textContent = data.plain_pct >= 14 ? `Plain: ${data.plain_pct.toFixed(1)}%` : "";
+      els.probPothole.style.width = `${data.pothole_pct}%`;
+      els.probPothole.textContent = data.pothole_pct >= 14 ? `Pothole: ${data.pothole_pct.toFixed(1)}%` : "";
+
+      els.statTotal.textContent = data.total_rows;
+      els.statPotholes.textContent = data.pothole_count;
+      els.logBtn.disabled = false;
+
+      drawBoundingBoxes(data.boxes || []);
+      pushScanLog(data);
+
+      if (data.logged_row) {
+        showToast(`Logged #${data.logged_row.ID}: ${data.prediction}`);
+        loadDatasheet();
+      }
+    }
+
+    function grabWebcamDataUrl() {
+      const vw = els.video.videoWidth;
+      const vh = els.video.videoHeight;
+      if (!vw || !vh) return null;
+      els.canvas.width = Math.min(640, vw);
+      els.canvas.height = Math.round(els.canvas.width * (vh / vw));
+      const ctx = els.canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(els.video, 0, 0, els.canvas.width, els.canvas.height);
+
+      // Detect blank / disconnected virtual camera frames so we don't report false 100% pothole
+      const sample = ctx.getImageData(0, 0, els.canvas.width, els.canvas.height).data;
+      let sum = 0;
+      let brightCount = 0;
+      const step = 16 * 4;
+      let n = 0;
+      for (let i = 0; i < sample.length; i += step) {
+        const lum = 0.299 * sample[i] + 0.587 * sample[i + 1] + 0.114 * sample[i + 2];
+        sum += lum;
+        if (lum > 18) brightCount++;
+        n++;
+      }
+      const mean = sum / Math.max(1, n);
+      const brightRatio = brightCount / Math.max(1, n);
+      const isBlankVirtual = mean < 12 && brightRatio < 0.08;
+
+      return {
+        dataUrl: els.canvas.toDataURL("image/jpeg", 0.82),
+        isBlankVirtual,
+      };
+    }
+
+    async function sendWebcamFrame(forceLog = false) {
+      if (!stream || (inFlight && !forceLog)) return;
+      const grabbed = grabWebcamDataUrl();
+      if (!grabbed) return;
+
+      if (grabbed.isBlankVirtual && !forceLog) {
+        drawBoundingBoxes([]);
+        els.statusBanner.className = "status-banner warn";
+        els.stage.className = "stage";
+        els.stageOverlay.className = "stage-overlay";
+        els.statusTitle.textContent = "⚠ NO REAL CAMERA SIGNAL";
+        els.statusDetail.textContent = "Selected camera looks black/disconnected (e.g. vivo Virtual Camera). Switch camera in the dropdown above.";
+        els.confBadge.textContent = "--";
+        return;
+      }
+
+      const dataUrl = grabbed.dataUrl;
+      lastFrameDataUrl = dataUrl;
+      lastSource = "Webcam";
+      inFlight = true;
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image: dataUrl,
+            source: "Webcam",
+            mode: els.modeSelect.value,
+            gps: currentGps,
+            log: forceLog,
+          }),
+        });
+        const data = await res.json();
+        if (data.error) return showToast(data.error);
+        updateResultUI(data, true);
+
+        const cooldownMs = Number(els.cooldownSelect.value) || 1000;
+        const now = Date.now();
+        if (!forceLog && data.is_pothole && els.autoLogChk.checked && now - lastAutoLogMs >= cooldownMs) {
+          lastAutoLogMs = now;
+          sendWebcamFrame(true);
+        }
+      } catch {
+        showToast("Prediction request failed");
+      } finally {
+        inFlight = false;
+      }
+    }
+
+    function scheduleNextScan(delayMs) {
+      if (!scanActive || !stream) return;
+      if (inferTimer) clearTimeout(inferTimer);
+      inferTimer = setTimeout(async () => {
+        const t0 = performance.now();
+        await sendWebcamFrame(false);
+        const spent = performance.now() - t0;
+        const target = Number(els.intervalSelect.value) || 150;
+        scheduleNextScan(Math.max(10, target - spent));
+      }, delayMs);
+    }
+
+    async function startCamera() {
+      if (stream) return;
+      try {
+        await populateCameras();
+        let userPickedId = "";
+        const selectedOpt = els.cameraSelect.selectedOptions[0];
+        if (els.cameraSelect.value && selectedOpt && selectedOpt.textContent && !/^Camera \d+/.test(selectedOpt.textContent)) {
+          userPickedId = els.cameraSelect.value;
+        }
+
+        // First try selected real camera; avoid facingMode:"environment" which triggers vivo Virtual Camera on Windows
+        const constraints = userPickedId
+          ? { video: { deviceId: { exact: userPickedId } }, audio: false }
+          : { video: true, audio: false };
+
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+
+        // Once permission is granted, device labels become visible — if we landed on a virtual cam, auto-switch to real webcam!
+        const activeTrack = stream.getVideoTracks()[0];
+        const activeLabel = (activeTrack && activeTrack.label) || "";
+        await populateCameras();
+        if (VIRTUAL_CAM_REGEX.test(activeLabel) && !userPickedId) {
+          const betterId = els.cameraSelect.value;
+          const betterOpt = els.cameraSelect.selectedOptions[0];
+          if (betterId && betterOpt && !VIRTUAL_CAM_REGEX.test(betterOpt.textContent)) {
+            stream.getTracks().forEach((t) => t.stop());
+            stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: betterId } }, audio: false });
+          }
+        }
+      } catch (err) {
+        return showToast(`Camera error: ${err.message}`);
+      }
+      const finalLabel = (stream.getVideoTracks()[0] && stream.getVideoTracks()[0].label) || "Camera";
+      els.video.srcObject = stream;
+      els.video.style.display = "block";
+      els.previewImg.style.display = "none";
+      els.placeholder.style.display = "none";
+      els.startCamBtn.disabled = true;
+      els.stopCamBtn.disabled = false;
+      els.camDot.classList.add("live");
+      els.camBadge.textContent = finalLabel.length > 22 ? finalLabel.slice(0, 22) + "…" : finalLabel;
+      lastUploadedFile = null;
+      lastSource = "Webcam";
+      scanActive = true;
+      scheduleNextScan(250);
+    }
+
+    function stopCamera() {
+      scanActive = false;
+      if (inferTimer) {
+        clearTimeout(inferTimer);
+        inferTimer = null;
+      }
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      els.video.srcObject = null;
+      els.video.style.display = "none";
+      drawBoundingBoxes([]);
+      els.camDot.classList.remove("live");
+      els.camBadge.textContent = "Camera Off";
+      els.startCamBtn.disabled = false;
+      els.stopCamBtn.disabled = true;
+      if (els.previewImg.style.display !== "block") {
+        els.placeholder.style.display = "block";
+        els.stageOverlay.className = "stage-overlay";
+        els.stage.className = "stage";
+      }
+    }
+
+    async function handleUploadFile(file, forceLog = false) {
+      if (!file) return;
+      stopCamera();
+      lastUploadedFile = file;
+      lastSource = "Uploaded Image";
+
+      const url = URL.createObjectURL(file);
+      els.previewImg.src = url;
+      els.previewImg.style.display = "block";
+      els.placeholder.style.display = "none";
+
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("log", forceLog ? "true" : "false");
+      fd.append("mode", els.modeSelect.value);
+      if (currentGps && currentGps.lat != null) {
+        fd.append("lat", currentGps.lat);
+        fd.append("lon", currentGps.lon);
+        fd.append("accuracy_m", currentGps.accuracy_m || "");
+        fd.append("location_source", currentGps.source || "Browser GPS");
+      }
+
+      try {
+        const res = await fetch("/api/predict", { method: "POST", body: fd });
+        const data = await res.json();
+        if (data.error) return showToast(data.error);
+        if (data.gps) updateGpsDisplay(data.gps);
+        updateResultUI(data, false);
+        if (!forceLog && data.is_pothole && els.autoLogChk.checked) {
+          await handleUploadFile(file, true);
+        }
+      } catch {
+        showToast("Upload failed");
+      }
+    }
+
+    async function loadDatasheet() {
+      const res = await fetch("/api/datasheet");
+      const data = await res.json();
+      els.statTotal.textContent = data.total_rows;
+      els.statPotholes.textContent = data.pothole_count;
+
+      if (!data.rows.length) {
+        els.datasheetBody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;padding:18px;">No detections logged yet.</td></tr>';
+        return;
+      }
+
+      els.datasheetBody.innerHTML = data.rows.map((r) => {
+        const isP = r.Prediction === "POTHOLE DETECTED";
+        const coords = r.Latitude && r.Longitude ? `${Number(r.Latitude).toFixed(6)}, ${Number(r.Longitude).toFixed(6)}` : "--";
+        const mapHtml = r["Google Maps URL"]
+          ? `<a class="map-link" href="${r["Google Maps URL"]}" target="_blank" rel="noopener">Open</a>`
+          : "--";
+        const snapPath = (r.Snapshot || "").replace(/\\/g, "/");
+        const snapHtml = snapPath
+          ? `<img class="thumb" src="/${snapPath}" alt="snap" onclick="openModal('/${snapPath}')" />`
+          : "--";
+        return `
+          <tr>
+            <td>#${r.ID}</td>
+            <td>${r.Timestamp || ""}</td>
+            <td>${r.Source || ""}</td>
+            <td><span class="pill ${isP ? "pothole" : "plain"}">${isP ? "POTHOLE" : "NO POTHOLE"}</span></td>
+            <td>${r["Confidence (%)"]}%</td>
+            <td style="font-family:Consolas,monospace;">${coords}</td>
+            <td>${r["Accuracy (m)"] ? "±" + r["Accuracy (m)"] + " m" : "--"}</td>
+            <td>${r["Location Source"] || "--"}</td>
+            <td>${mapHtml}</td>
+            <td>${snapHtml}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.openModal = (src) => {
+      els.modalImg.src = src;
+      els.imgModal.classList.add("open");
+    };
+    els.imgModal.addEventListener("click", () => els.imgModal.classList.remove("open"));
+
+    els.startCamBtn.addEventListener("click", startCamera);
+    els.stopCamBtn.addEventListener("click", stopCamera);
+    els.cameraSelect.addEventListener("change", () => {
+      if (stream) {
+        stopCamera();
+        startCamera();
+      }
+    });
+    els.refreshGpsBtn.addEventListener("click", () => refreshGps(true));
+    els.setManualGpsBtn.addEventListener("click", applyManualGps);
+    els.refreshTableBtn.addEventListener("click", () => { loadDatasheet(); showToast("Datasheet refreshed"); });
+
+    els.logBtn.addEventListener("click", () => {
+      if (stream) sendWebcamFrame(true);
+      else if (lastUploadedFile) handleUploadFile(lastUploadedFile, true);
+    });
+
+    els.uploadZone.addEventListener("click", () => els.fileInput.click());
+    els.fileInput.addEventListener("change", (e) => handleUploadFile(e.target.files[0], false));
+    els.uploadZone.addEventListener("dragover", (e) => { e.preventDefault(); els.uploadZone.classList.add("drag"); });
+    els.uploadZone.addEventListener("dragleave", () => els.uploadZone.classList.remove("drag"));
+    els.uploadZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      els.uploadZone.classList.remove("drag");
+      handleUploadFile(e.dataTransfer.files[0], false);
+    });
+
+    async function init() {
+      try {
+        const res = await fetch("/api/status");
+        const st = await res.json();
+        els.modelDot.classList.add("live");
+        els.modelBadge.textContent = `sample.h5 (${st.backend})`;
+      } catch {
+        els.modelBadge.textContent = "Server Error";
+      }
+      await populateCameras();
+      await loadDatasheet();
+      refreshGps(false);
+    }
+
+    init();
+  </script>
+</body>
+</html>

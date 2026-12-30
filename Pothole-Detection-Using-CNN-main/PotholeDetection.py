@@ -686,6 +686,19 @@ def _on_gps_result(result: dict | None) -> None:
         return
 
     if result:
+        # Don't downgrade a good Wi-Fi/Satellite fix to a coarse IP fallback (e.g. 50 km)
+        if (
+            current_gps is not None
+            and "IPAddress" in str(result.get("source", ""))
+            and "IPAddress" not in str(current_gps.get("source", ""))
+        ):
+            log_message(
+                f"Ignored coarse GPS fallback ({result['source']} ±{result['accuracy_m']}m); "
+                f"keeping {current_gps['source']} fix."
+            )
+            update_gps_ui()
+            return
+
         current_gps = result
         log_message(
             f"GPS updated: {result['lat']:.6f}, {result['lon']:.6f} "
@@ -814,6 +827,7 @@ def load_cnn_model(force_message: bool = False) -> bool:
     # 1. Primary path: TensorFlow/Keras
     try:
         os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+        os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
         from tensorflow.keras.models import load_model as tf_load_model
 
         model = tf_load_model(MODEL_PATH, compile=False)
